@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}深度数据挖掘 - EduEnv-AI{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.staticfile.net/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.staticfile.net/echarts/5.5.0/echarts.min.js"></script>
+<script src="https://cdn.staticfile.net/marked/12.0.1/marked.min.js"></script>
+<style>
+    body { background-color: #f0f4f8; }
+    .mining-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+        gap: 20px;
+        height: calc(100vh - 70px);
+        box-sizing: border-box;
+    }
+    
+    /* 图谱主体面板 */
+    .graph-panel {
+        background: white;
+        width: 100%;
+        max-width: 1200px;
+        flex: 3; /* 占据上方较大空间 */
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+        position: relative;
+        overflow: hidden;
+    }
+    #graph-container { width: 100%; height: 100%; }
+    
+    /* 图例说明 */
+    .graph-legend {
+        position: absolute;
+        bottom: 20px; left: 20px;
+        background: rgba(255,255,255,0.9);
+        padding: 15px; border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        font-size: 0.85rem; color: #34495e;
+        z-index: 10;
+        pointer-events: none;
+    }
+    .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .line-red { width: 20px; height: 3px; background: #e74c3c; }
+    .line-blue { width: 20px; height: 3px; border-top: 2px dashed #3498db; }
+
+    /* AI 提问面板 */
+    .ai-insight-panel {
+        background: linear-gradient(135deg, #ffffff 0%, #f9fbfd 100%);
+        width: 100%;
+        max-width: 1200px;
+        flex: 1; /* 占据下方较小空间 */
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+        padding: 25px;
+        box-sizing: border-box;
+        border-left: 5px solid #2eaae3;
+        overflow-y: auto;
+    }
+    .insight-title {
+        color: #2c3e50; font-size: 1.2rem; font-weight: bold; margin-bottom: 15px;
+        display: flex; justify-content: space-between; align-items: center;
+    }
+    .loading-text { color: #7f8c8d; font-size: 1rem; text-align: center; margin-top: 20%; }
+    
+    /* 由后端 AI 返回的 HTML 样式 */
+    .insight-item {
+        background: white; padding: 15px 20px; border-radius: 8px;
+        margin-bottom: 10px; border: 1px solid #e0e6ed;
+        color: #34495e; font-size: 0.95rem; line-height: 1.6;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .insight-item:hover { transform: translateX(5px); box-shadow: 0 4px 12px rgba(46, 204, 113, 0.15); border-color: #2eaae3; }
+    /* 给 Markdown 渲染后的内容加一点美化 */
+        .markdown-body h3 { color: #2eaae3; font-size: 1.1rem; margin-top: 15px; margin-bottom: 5px; }
+        .markdown-body strong { color: #2c3e50; }
+        .markdown-body p { margin-bottom: 15px; line-height: 1.6; color: #34495e; font-size: 0.95rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mining-container">
+    
+    <div class="graph-panel">
+        <div id="loading" class="loading-text"><i class="fa-solid fa-atom fa-spin fa-2x"></i><br><br>正在构建高维关联纠缠矩阵...</div>
+        
+        <div class="graph-legend" id="legend" style="display: none;">
+            <div style="font-weight: bold; margin-bottom: 8px;"><i class="fa-solid fa-circle-info"></i> 图谱释义</div>
+            <div class="legend-item"><div class="line-red"></div> 正相关 (协同演变)</div>
+            <div class="legend-item"><div class="line-blue"></div> 负相关 (拮抗阻抑)</div>
+            <div class="legend-item" style="color:#7f8c8d; margin-top:5px; font-size:0.75rem;">* 节点大小代表其在整个环境系统中的核心驱动度</div>
+        </div>
+        
+        <div id="graph-container"></div>
+    </div>
+
+    <div class="ai-insight-panel">
+        <div class="insight-title">
+            <span><i class="fa-solid fa-brain" style="color:#2eaae3;"></i> AI 科研启发引擎 (Research Co-pilot)</span>
+            <span style="font-size: 0.8rem; font-weight: normal; color:#95a5a6; background:#ecf0f1; padding:3px 10px; border-radius:12px;">基于当前图谱拓扑结构自动生成</span>
+        </div>
+        <div id="insight-content">
+            <div style="color: #7f8c8d; padding: 10px;"><i class="fa-solid fa-circle-notch fa-spin"></i> DeepSeek 正在基于底层数据流形挖掘潜在的科学机理...</div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const myChart = echarts.init(document.getElementById('graph-container'));
+
+    // 1. 获取并渲染图谱
+    fetch('/api/get_graph_data')
+        .then(res => res.json())
+        .then(resData => {
+            document.getElementById('loading').style.display = 'none';
+            
+            if (resData.status === 'error') {
+                alert(resData.message);
+                window.location.href = '/workspace';
+                return;
+            }
+
+            document.getElementById('legend').style.display = 'block';
+            const graphData = resData.data;
+
+            const option = {
+                tooltip: { 
+                    formatter: function (params) {
+                        if (params.dataType === 'edge') {
+                            const rel = params.data.is_positive ? '正相关' : '负相关';
+                            return `${params.data.source} ↔ ${params.data.target}<br/>相关系数: <b>${params.data.value}</b> (${rel})`;
+                        }
+                        return `<b>${params.name}</b><br/>核心驱动力量级: ${params.data.symbolSize}`;
+                    }
+                },
+                series: [{
+                    type: 'graph',
+                    layout: 'force',
+                    data: graphData.nodes,
+                    edges: graphData.links,
+                    roam: true, 
+                    label: { show: true, position: 'right', fontSize: 13, color: '#2c3e50', fontWeight: 'bold' },
+                    force: {
+                        repulsion: 800,   // 增强节点斥力，让图谱铺得更开
+                        edgeLength: [100, 300], // 弹簧长度范围
+                        gravity: 0.1      // 向中心吸引的重力
+                    },
+                    emphasis: {
+                        focus: 'adjacency', 
+                        lineStyle: { width: 8, shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.3)' }
+                    }
+                }]
+            };
+            myChart.setOption(option);
+            
+            // 图谱渲染成功后，立刻触发 AI 提问生成
+            fetchInsights();
+        });
+
+    // 2. 触发 AI 深度洞察生成
+    // 2. 触发 AI 深度洞察生成
+    function fetchInsights() {
+        fetch('/api/get_graph_insights')
+            .then(res => res.json())
+            .then(data => {
+                const insightBox = document.getElementById('insight-content');
+                if (data.status === 'success') {
+                    // 核心修改：将后端传来的 Markdown 字符串转化为 HTML 放入面板，并加个类名用于样式控制
+                    insightBox.innerHTML = `<div class="markdown-body">${marked.parse(data.markdown)}</div>`;
+                } else {
+                    insightBox.innerHTML = `<span style="color:red;">洞察生成失败：${data.message}</span>`;
+                }
+            })
+            .catch(() => {
+                document.getElementById('insight-content').innerHTML = '<span style="color:red;">网络请求失败，无法连接至 AI 引擎。</span>';
+            });
+    }
+
+    window.addEventListener('resize', () => { myChart.resize(); });
+</script>
+{% endblock %}

@@ -1,0 +1,444 @@
+{% extends "base.html" %}
+
+{% block title %}智能分析台 - EduEnv-AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --primary-green: #2eaae3;
+        --dark-green: #27ae60;
+        --bg-color: #f4f9f5;
+        --white: #ffffff;
+        --text-main: #2c3e50;
+        --border-color: #e0e6ed;
+    }
+
+    /* 核心布局：左右分栏 */
+    .workspace-layout {
+        display: flex;
+        height: calc(100vh - 70px);
+        width: 100%;
+        overflow: hidden;
+    }
+
+    /* 左侧历史侧边栏 */
+    .history-sidebar {
+        width: 280px;
+        background-color: var(--white);
+        border-right: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+        box-shadow: 2px 0 10px rgba(0,0,0,0.02);
+        z-index: 5;
+    }
+
+    .sidebar-header {
+        padding: 20px;
+        border-bottom: 1px solid var(--border-color);
+        font-weight: bold;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .history-gallery {
+        flex: 1;
+        overflow-y: auto;
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    /* 历史图片卡片 */
+    .history-card {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        overflow: hidden;
+        background: var(--bg-color);
+        transition: transform 0.2s, box-shadow 0.2s;
+        cursor: pointer;
+    }
+    .history-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(46, 204, 113, 0.2);
+        border-color: var(--primary-green);
+    }
+    .history-thumb {
+        width: 100%;
+        height: 120px;
+        object-fit: cover;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .history-meta {
+        padding: 10px;
+        font-size: 0.8rem;
+        color: #7f8c8d;
+    }
+    .history-question {
+        color: var(--text-main);
+        font-weight: 500;
+        margin-bottom: 5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* 右侧主聊天区 */
+    .main-workspace {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg-color);
+        position: relative;
+    }
+
+    .chat-container { 
+        flex: 1; overflow-y: auto; padding: 30px; display: flex; 
+        flex-direction: column; gap: 20px; max-width: 900px; 
+        margin: 0 auto; width: 100%; box-sizing: border-box; 
+    }
+    
+    .msg-row { display: flex; width: 100%; margin-bottom: 10px; }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.ai { justify-content: flex-start; }
+    .bubble { max-width: 85%; padding: 15px 20px; border-radius: 12px; line-height: 1.6; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+    .user .bubble { background-color: var(--primary-green); color: white; border-bottom-right-radius: 2px; }
+    .ai .bubble { background-color: var(--white); border: 1px solid var(--border-color); border-bottom-left-radius: 2px; }
+    
+    pre { background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 0.85em; }
+    .result-box { margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--border-color); }
+    .plot-img { max-width: 100%; border-radius: 8px; margin-top: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+    .input-area { background: var(--white); padding: 20px 30px; box-shadow: 0 -2px 20px rgba(0,0,0,0.05); display: flex; justify-content: center; z-index: 10;}
+    .input-wrapper { display: flex; align-items: flex-end; gap: 15px; max-width: 900px; width: 100%; background: var(--bg-color); padding: 10px; border-radius: 16px; border: 1px solid var(--border-color); transition: border 0.3s; }
+    .input-wrapper:focus-within { border-color: var(--primary-green); box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.1); }
+    
+    .file-upload-label { cursor: pointer; color: var(--text-main); padding: 10px; border-radius: 50%; transition: 0.3s; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
+    .file-upload-label:hover { background: #e8f5e9; color: var(--primary-green); }
+    #csv-file { display: none; }
+    textarea { flex: 1; border: none; background: transparent; resize: none; outline: none; padding: 10px 0; font-size: 1rem; color: var(--text-main); min-height: 24px; max-height: 120px; font-family: inherit; }
+    .send-btn { background: var(--primary-green); color: white; border: none; border-radius: 50%; width: 45px; height: 45px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.3s; }
+    .send-btn:hover { background: var(--dark-green); }
+    .send-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .sys-tip { text-align: center; color: #7f8c8d; font-size: 0.85em; margin-top: 10px; }
+    /* ================= 新增：全屏图片模态框样式 ================= */
+    .modal-overlay {
+        display: none; /* 默认隐藏 */
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background-color: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(5px); /* 毛玻璃特效 */
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+        animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal-content {
+        position: relative;
+        max-width: 90%;
+        max-height: 90%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .modal-img {
+        max-width: 100%;
+        max-height: 80vh;
+        border-radius: 8px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        background: white; /* 防止透明图表看不清 */
+        padding: 10px;
+    }
+
+    /* 右上角关闭按钮 */
+    .modal-close {
+        position: absolute;
+        top: -40px;
+        right: -40px;
+        color: white;
+        font-size: 2rem;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+    .modal-close:hover { transform: scale(1.1); color: var(--primary-green); }
+
+    /* 底部下载按钮 */
+    .modal-download-btn {
+        margin-top: 20px;
+        background-color: var(--primary-green);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 30px;
+        font-size: 1.1rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+        transition: 0.3s;
+    }
+    .modal-download-btn:hover { background-color: var(--dark-green); transform: translateY(-2px); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="image-modal" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeModal(event)"><i class="fa-solid fa-xmark"></i></span>
+        <img id="modal-img" class="modal-img" src="" alt="全屏图表">
+        <button class="modal-download-btn" onclick="downloadImage()">
+            <i class="fa-solid fa-download"></i> 下载高清图表
+        </button>
+    </div>
+</div>
+<div class="workspace-layout">
+    <div class="history-sidebar">
+        <div class="sidebar-header">
+            <i class="fa-regular fa-images" style="color: var(--primary-green);"></i> 图表资产库
+        </div>
+        <div class="history-gallery" id="history-gallery">
+            <div style="text-align: center; color: #ccc; margin-top: 50px; font-size: 0.9em;">
+                <i class="fa-solid fa-clock-rotate-left fa-2x"></i><br><br>暂无分析历史
+            </div>
+        </div>
+    </div>
+
+    <div class="main-workspace">
+        <div class="chat-container" id="chat-box">
+            </div>
+
+        <div class="sys-tip" id="sys-tip">等待上传数据集...</div>
+
+        <div class="input-area">
+            <div class="input-wrapper">
+                <label for="csv-file" class="file-upload-label" title="上传数据">
+                    <i class="fa-solid fa-paperclip fa-lg"></i>
+                </label>
+                <input type="file" id="csv-file" accept=".csv" onchange="uploadFile()">
+                
+                <textarea id="question" rows="1" placeholder="输入分析指令，例如：画出重金属去除率的三维散点图..." oninput="autoResize(this)"></textarea>
+                
+                <button class="send-btn" id="send-btn" onclick="sendQuestion()" disabled>
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentFilename = "{{ current_file }}";
+
+    window.onload = async function() {
+        // 如果系统记住了之前传过的文件，自动激活工作台状态
+        if (currentFilename) {
+            document.getElementById('sys-tip').innerHTML = `<span style="color: var(--primary-green)"><i class="fa-solid fa-check-circle"></i> 已自动恢复当前数据集：${currentFilename}</span>`;
+            document.getElementById('send-btn').disabled = false;
+        }
+        
+        // 渲染历史记录
+        await loadHistory();
+    };
+
+    // 渲染历史气泡的辅助函数
+    function renderChatBubble(role, content) {
+        const chatBox = document.getElementById('chat-box');
+        const bubbleHtml = `
+            <div class="msg-row ${role}">
+                <div class="bubble">${content}</div>
+            </div>`;
+        chatBox.insertAdjacentHTML('beforeend', bubbleHtml);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // 从后端拉取并渲染历史记录
+    async function loadHistory() {
+        try {
+            const response = await fetch('/api/history');
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                const historyList = data.data;
+                const gallery = document.getElementById('history-gallery');
+                
+                // 1. 初始化欢迎语
+                renderChatBubble('ai', '您好！我是环境科学数据助理。历史记录已为您恢复。您可以继续上传数据进行分析。');
+
+                if (historyList.length > 0) {
+                    gallery.innerHTML = ''; // 清空侧边栏占位符
+                    
+                    // 注意：因为后端是倒序排的（最新的在最前面），所以渲染气泡需要反过来，保证顺序对
+                    const reversedHistory = [...historyList].reverse();
+                    
+                    reversedHistory.forEach(item => {
+                        // 恢复主聊天区气泡
+                        renderChatBubble('user', item.question);
+                        
+                        let aiContent = `<div style="font-size: 0.85em; color: gray; margin-bottom: 5px; cursor: pointer;" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'">▶ 点击展开/折叠历史代码</div><pre style="display: none;"><code>${item.code.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</code></pre>`;
+                        aiContent += `<div class="result-box">${item.output_text}</div>`;
+                        if (item.plot_url) {
+                            aiContent += `<img class="plot-img" src="${item.plot_url}">`;
+                        }
+                        renderChatBubble('ai', aiContent);
+                    });
+
+                    // 2. 渲染左侧图片资产缩略图 (按照最新的在最上面展示)
+                    // 2. 渲染左侧图片资产缩略图
+                    historyList.forEach(item => {
+                        if (item.plot_url) {
+                            const cardHtml = `
+                                <div class="history-card" onclick="openModal('${item.plot_url}')">
+                                    <img src="${item.plot_url}" class="history-thumb" alt="缩略图">
+                                    <div class="history-meta">
+                                        <div class="history-question" title="${item.question}">${item.question}</div>
+                                        <div><i class="fa-regular fa-clock"></i> ${item.created_at}</div>
+                                    </div>
+                                </div>`;
+                            gallery.insertAdjacentHTML('beforeend', cardHtml);
+                        }
+                    });
+                }
+            }
+        } catch (e) {
+            console.error("加载历史记录失败", e);
+        }
+    }
+
+    // 文件上传与表单交互代码...
+    function autoResize(textarea) {
+        textarea.style.height = 'auto';
+        textarea.style.height = textarea.scrollHeight + 'px';
+    }
+
+    async function uploadFile() {
+        const fileInput = document.getElementById('csv-file');
+        if (!fileInput.files.length) return;
+        document.getElementById('sys-tip').innerText = "⏳ 正在上传...";
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        try {
+            const res = await fetch('/api/upload', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.status === 'success') {
+                currentFilename = data.filename;
+                document.getElementById('sys-tip').innerHTML = `<span style="color: var(--primary-green)"><i class="fa-solid fa-check-circle"></i> 数据集加载成功：${currentFilename}</span>`;
+                document.getElementById('send-btn').disabled = false;
+            }
+        } catch (e) {}
+    }
+
+    async function sendQuestion() {
+        const qInput = document.getElementById('question');
+        const question = qInput.value.trim();
+        if (!question || !currentFilename) return;
+
+        renderChatBubble('user', question);
+        qInput.value = ''; qInput.style.height = 'auto';
+        document.getElementById('send-btn').disabled = true;
+
+        const aiMsgId = "msg-" + Date.now();
+        const chatBox = document.getElementById('chat-box');
+        chatBox.insertAdjacentHTML('beforeend', `
+            <div class="msg-row ai">
+                <div class="bubble" id="${aiMsgId}">
+                    <div style="color: #7f8c8d;"><i class="fa-solid fa-circle-notch fa-spin"></i> 正在调用底层算法...</div>
+                </div>
+            </div>`);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        const bubbleEl = document.getElementById(aiMsgId);
+
+        try {
+            const response = await fetch('/api/chat_stream', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: question, filename: currentFilename })
+            });
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let codeBuffer = "", streamBuffer = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                
+                streamBuffer += decoder.decode(value, { stream: true });
+                let lines = streamBuffer.split('\n');
+                streamBuffer = lines.pop(); 
+                
+                for (let line of lines) {
+                    if (!line.trim()) continue;
+                    try {
+                        const data = JSON.parse(line);
+                        if (data.type === 'stream') {
+                            codeBuffer += data.content;
+                            bubbleEl.innerHTML = `<div style="font-size: 0.85em; color: var(--primary-green); margin-bottom: 5px;"><i class="fa-solid fa-code"></i> AI 正在编写数据处理模型：</div><pre><code>${codeBuffer.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</code></pre>`;
+                            chatBox.scrollTop = chatBox.scrollHeight;
+                        } 
+                        else if (data.type === 'executing') {
+                            bubbleEl.innerHTML += `<div class="sys-tip" style="text-align:left;"><i class="fa-solid fa-cog fa-spin"></i> 生成完毕，本地沙箱执行中...</div>`;
+                            chatBox.scrollTop = chatBox.scrollHeight;
+                        }
+                        else if (data.type === 'done') {
+                            let finalHtml = `<div style="font-size: 0.85em; color: gray; margin-bottom: 5px; cursor: pointer;" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'">▶ 点击展开/折叠后台代码</div><pre style="display: none;"><code>${codeBuffer.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</code></pre>`;
+                            finalHtml += `<div class="result-box">${data.output}</div>`;
+                            if (data.plot_url) {
+                                finalHtml += `<img class="plot-img" src="${data.plot_url}">`;
+                                // 执行完毕后，刷新一下历史侧边栏以显示新图
+                                loadHistory(); 
+                            }
+                            bubbleEl.innerHTML = finalHtml;
+                            document.getElementById('send-btn').disabled = false;
+                            chatBox.scrollTop = chatBox.scrollHeight;
+                        }
+                    } catch(e) {}
+                }
+            }
+        } catch (err) {
+            bubbleEl.innerHTML = `<span style="color: red;">请求中断：${err}</span>`;
+            document.getElementById('send-btn').disabled = false;
+        }
+    }
+    // ================= 新增：图片查看与下载功能 =================
+    
+    // 打开模态框
+    function openModal(imageUrl) {
+        document.getElementById('modal-img').src = imageUrl;
+        document.getElementById('image-modal').style.display = 'flex';
+    }
+
+    // 关闭模态框 (点击黑色背景或 X 按钮时触发)
+    function closeModal(event) {
+        // 防止点击图片本身或下载按钮时误触关闭
+        if (event && event.target.id !== 'image-modal' && !event.target.closest('.modal-close')) {
+            return; 
+        }
+        document.getElementById('image-modal').style.display = 'none';
+        document.getElementById('modal-img').src = ''; // 清空 src，防止下次打开闪烁旧图
+    }
+
+    // 下载图片
+    function downloadImage() {
+        const imgUrl = document.getElementById('modal-img').src;
+        // 提取原文件名，或者生成一个带时间戳的新名字
+        const fileName = imgUrl.substring(imgUrl.lastIndexOf('/') + 1) || ('EduEnv_Plot_' + Date.now() + '.png');
+        
+        // 创建一个隐藏的 a 标签来触发下载
+        const a = document.createElement('a');
+        a.href = imgUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+</script>
+{% endblock %}

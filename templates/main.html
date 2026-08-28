@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - WaterPlant-AI{% endblock %}
+
+{% block extra_css %}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.cn/css2" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={
+    theme:{
+        extend:{
+            colors:{
+                primary:'#1A365D',   /* 深蓝色 */
+                secondary:'#00ACC1', /* 青绿色 */
+                accent:'#E1F5FE'     /* 浅蓝色 */
+            },
+            borderRadius:{
+                'none':'0px',
+                'sm':'2px',
+                DEFAULT:'4px',
+                'md':'8px',
+                'lg':'12px',
+                'xl':'16px',
+                '2xl':'20px',
+                '3xl':'24px',
+                'full':'9999px',
+                'button':'4px'
+            }
+        }
+    }
+}
+</script>
+<style>
+    body {
+        min-height: 100vh;
+    }
+    .upload-area {
+        border: 2px dashed #00ACC1;
+    }
+    .prompt-bubble {
+        transition: all 0.3s ease;
+    }
+    .prompt-bubble:hover {
+        background-color: #1A365D;
+        color: white;
+    }
+    .prompt-bubble:hover span {
+        color: white;
+    }
+    .value-card {
+        transition: all 0.3s ease;
+    }
+    .value-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(26, 54, 93, 0.15);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50">
+    <div class="max-w-7xl mx-auto p-8">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-16 pt-10">
+                <h1 style="font-size: 3rem; color: #1A365D; font-weight: bold;">让水厂运行数据会说话</h1>
+                <p style="color: #546E7A; font-size: 1.2rem; margin-top: 10px;">基于 DeepSeek 构建的智慧水务专属 AI 引擎</p>
+                <a href="{{ url_for('main.workspace') }}" style="display: inline-block; background: #00ACC1; color: white; padding: 15px 40px; border-radius: 30px; text-decoration: none; font-size: 1.2rem; margin-top: 30px; box-shadow: 0 4px 15px rgba(0,172,193,0.4); transition: background 0.3s;" onmouseover="this.style.background='#0097A7'" onmouseout="this.style.background='#00ACC1'">
+                    启动数据分析
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+                <div class="value-card bg-white rounded-2xl p-6 shadow-sm border border-blue-100">
+                    <div class="text-3xl mb-4">📊</div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-2">运行诊断提速</h3>
+                    <p class="text-gray-600 text-sm">
+                        自然语言驱动，秒级生成进出水水质波动图表，大幅提升异常工况诊断效率。
+                    </p>
+                </div>
+                <div class="value-card bg-white rounded-2xl p-6 shadow-sm border border-blue-100">
+                    <div class="text-3xl mb-4">🏭</div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-2">工艺调控优化</h3>
+                    <p class="text-gray-600 text-sm">
+                        零代码门槛，深度挖掘曝气能耗与生化指标关联，辅助管理层制定最优加药与曝气策略。
+                    </p>
+                </div>
+                <div class="value-card bg-white rounded-2xl p-6 shadow-sm border border-blue-100">
+                    <div class="text-3xl mb-4">🛡️</div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-2">生产数据安全</h3>
+                    <p class="text-gray-600 text-sm">
+                        本地化解析机制，水厂核心台账与流量监控数据不出域，确保数据绝对安全合规。
+                    </p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-8 shadow-sm mb-16 border border-blue-100">
+                <h2 class="text-2xl font-semibold text-gray-800 text-center mb-8">如何使用</h2>
+                <div class="flex justify-between items-center">
+                    <div class="text-center flex-1">
+                        <div class="w-16 h-16 bg-primary text-white rounded-full flex items-center justify-center text-xl mx-auto mb-3">📁</div>
+                        <h3 class="font-semibold text-gray-800 mb-2">上传台账数据</h3>
+                        <p class="text-sm text-gray-600">支持导入污水处理厂等排放与进水监控 Excel/CSV 台账文件</p>
+                    </div>
+                    <div class="text-2xl text-secondary mx-4">→</div>
+                    <div class="text-center flex-1">
+                        <div class="w-16 h-16 bg-secondary text-white rounded-full flex items-center justify-center text-xl mx-auto mb-3">💬</div>
+                        <h3 class="font-semibold text-gray-800 mb-2">自然语言分析</h3>
+                        <p class="text-sm text-gray-600">像聊天一样下发指令，例如"对比本周进出水COD去除率"</p>
+                    </div>
+                    <div class="text-2xl text-secondary mx-4">→</div>
+                    <div class="text-center flex-1">
+                        <div class="w-16 h-16 bg-primary text-white rounded-full flex items-center justify-center text-xl mx-auto mb-3">✨</div>
+                        <h3 class="font-semibold text-gray-800 mb-2">生成决策报表</h3>
+                        <p class="text-sm text-gray-600">自动输出专业水质统计、趋势预警图表及工艺调整建议</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-16">
+                <h2 class="text-2xl font-semibold text-gray-800 text-center mb-8">常用场景指令</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="prompt-bubble bg-blue-50 border border-blue-200 rounded-xl p-4 cursor-pointer">
+                        <div class="flex items-start space-x-2">
+                            <span class="text-blue-600">❝</span>
+                            <span class="text-gray-700">📊 分析本月进水与出水 COD 浓度的对比趋势，并绘制双Y轴折线图。</span>
+                        </div>
+                    </div>
+                    <div class="prompt-bubble bg-blue-50 border border-blue-200 rounded-xl p-4 cursor-pointer">
+                        <div class="flex items-start space-x-2">
+                            <span class="text-blue-600">❝</span>
+                            <span class="text-gray-700">⚠️ 找出过去一周生化池氨氮 (NH3-N) 接近排放限值的异常时段。</span>
+                        </div>
+                    </div>
+                    <div class="prompt-bubble bg-blue-50 border border-blue-200 rounded-xl p-4 cursor-pointer">
+                        <div class="flex items-start space-x-2">
+                            <span class="text-blue-600">❝</span>
+                            <span class="text-gray-700">📈 计算碳源投加量与总氮 (TN) 去除率的相关性，输出散点分布。</span>
+                        </div>
+                    </div>
+                    <div class="prompt-bubble bg-blue-50 border border-blue-200 rounded-xl p-4 cursor-pointer">
+                        <div class="flex items-start space-x-2">
+                            <span class="text-blue-600">❝</span>
+                            <span class="text-gray-700">💧 统计各个曝气分区的平均溶解氧(DO)，并按耗电量从高到低排序。</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center py-8 border-t border-gray-200">
+                <p class="text-gray-500 text-sm">
+                    © 2026 智慧水务工程团队 | WaterPlant-AI Team | Powered by DeepSeek
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 交互效果
+document.addEventListener('DOMContentLoaded', function() {
+    const promptBubbles = document.querySelectorAll('.prompt-bubble');
+    promptBubbles.forEach(bubble => {
+        bubble.addEventListener('click', function() {
+            alert('点击此示例可在工作台直接导入该数据分析指令！');
+        });
+    });
+    
+    // 如果后续添加了上传区域控件，可保留此逻辑
+    const uploadArea = document.querySelector('.upload-area');
+    if(uploadArea) {
+        uploadArea.addEventListener('click', function() {
+            alert('请选择水厂运行台账 (CSV/Excel) 文件进行导入');
+        });
+    }
+});
+</script>
+{% endblock %}

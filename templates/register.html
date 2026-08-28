@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}注册 - EduEnv-AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-container { max-width: 400px; margin: 80px auto; background: white; padding: 40px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); text-align: center; }
+    .auth-title { color: #2c3e50; font-size: 1.8rem; margin-bottom: 10px; }
+    .auth-subtitle { color: #7f8c8d; font-size: 0.95rem; margin-bottom: 30px; }
+    .form-group { text-align: left; margin-bottom: 20px; }
+    .form-group label { display: block; margin-bottom: 8px; color: #34495e; font-weight: 500; font-size: 0.9rem; }
+    .form-group input { width: 100%; padding: 12px 15px; border: 1px solid #e0e6ed; border-radius: 8px; box-sizing: border-box; font-size: 1rem; transition: border 0.3s, box-shadow 0.3s; }
+    .form-group input:focus { border-color: #2eaae3; outline: none; box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.1); }
+    .auth-submit { width: 100%; background: #2eaae3; color: white; border: none; padding: 14px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+    .auth-submit:hover { background: #27ae60; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(46, 204, 113, 0.3); }
+    .auth-switch { margin-top: 25px; font-size: 0.9rem; color: #7f8c8d; }
+    .auth-switch a { color: #2eaae3; text-decoration: none; font-weight: bold; }
+    .flash-msg { padding: 10px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9rem; }
+    .flash-error { background: #ffeaa7; color: #d63031; border: 1px solid #fdcb6e; }
+    .flash-success { background: #e8f5e9; color: #27ae60; border: 1px solid #a5d6a7; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-title">创建科研账户</div>
+    <div class="auth-subtitle">开启您的智能环境数据分析之旅</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.register') }}">
+        <div class="form-group">
+            <label for="username">账户名 (未来不可修改)</label>
+            <input type="text" id="username" name="username" placeholder="设置您的登录账号" required>
+        </div>
+        <div class="form-group">
+            <label for="password">安全密码</label>
+            <input type="password" id="password" name="password" placeholder="设置不少于6位的密码" required>
+        </div>
+        <div class="form-group">
+            <label for="confirm_password">确认密码</label>
+            <input type="password" id="confirm_password" name="confirm_password" placeholder="请再次输入密码" required>
+        </div>
+        <button type="submit" class="auth-submit">立即注册</button>
+    </form>
+
+    <div class="auth-switch">
+        已有账号？ <a href="{{ url_for('auth.login') }}">直接登录</a>
+    </div>
+</div>
+{% endblock %}

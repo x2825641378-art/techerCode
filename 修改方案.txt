@@ -1,0 +1,71 @@
+1.将首页改为基于水厂的页面显示
+2.将原来的数据改为水厂的数据，
+3.去掉原来的创新点，然后添加一个可视化的大屏
+
+
+
+以下是我项目的目录
+(base) D:\WorkSpace\Competition\AICompetition\techer\main>python 1.py
+使用 os.walk 遍历文件：
+main/
+    .env
+    1.py
+    app.py
+    models.py
+    修改方案.txt
+    污水厂排放与进水数据_20260401.xlsx
+    数据流.md
+    方案.md
+    blueprints/
+        analysis.py
+        auth.py
+        auth_bp.py
+        main.py
+        main_bp.py
+        __pycache__/
+            auth_bp.cpython-312.pyc
+            auth_bp.cpython-313.pyc
+            main_bp.cpython-312.pyc
+            main_bp.cpython-313.pyc
+    core/
+        code_sandbox.py
+        deepseek_agent.py
+        __pycache__/
+            code_sandbox.cpython-312.pyc
+            code_sandbox.cpython-313.pyc
+            deepseek_agent.cpython-312.pyc
+            deepseek_agent.cpython-313.pyc
+    data/
+        city_air_quality.csv
+        river_water_quality.csv
+    instance/
+        eduenv.db
+    static/
+        outputs/
+            plot.png
+            plot_00aa0949.png
+            plot_0e1d57d9.png
+            plot_2036e9d8.png
+            plot_4a93e631.png
+            plot_55b8c5a6.png
+            plot_56f5252b.png
+            plot_ba9b056a.png
+            plot_c483f84c.png
+            plot_c5b97c09.png
+            plot_cb0a28b9.png
+            plot_d16ae7b7.png
+            plot_d16c2e87.png
+    templates/
+        base.html
+        dashboard.html
+        history.html
+        index.html
+        login.html
+        main.html
+        mining.html
+        register.html
+        settings.html
+    创新方案/
+        1.md
+
+(base) D:\WorkSpace\Competition\AICompetition\techer\main>
